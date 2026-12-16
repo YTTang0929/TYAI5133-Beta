@@ -13,6 +13,8 @@
   <link rel="apple-touch-icon" href="icon-512.png" />
   <!-- 引入極簡線性圖示庫 Lucide Icons -->
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+  <!-- 引入 Google Identity Services 登入元件 -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -515,6 +517,10 @@
       align-items: center;
       gap: 4px;
     }
+    .btn-mini.danger {
+      color: var(--red);
+      border-color: rgba(239, 68, 68, 0.35);
+    }
     .card {
       position: relative;
       background: var(--card);
@@ -744,6 +750,10 @@
       padding: 16px;
       margin-bottom: 12px;
     }
+    .setting-card.account-card {
+      border-color: rgba(37, 99, 235, 0.35);
+      background: linear-gradient(180deg, var(--primary-soft) 0%, var(--card) 55%);
+    }
     .setting-row {
       display: flex;
       justify-content: space-between;
@@ -789,6 +799,72 @@
       background: var(--card);
       color: var(--primary);
       box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    /* Google 帳號同步資訊列 */
+    .google-profile-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--card-sub);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .google-user-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .google-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .google-avatar-fallback {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .google-user-text {
+      min-width: 0;
+    }
+    .google-user-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--dark);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .google-user-email {
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sync-status-line {
+      margin-top: 8px;
+      font-size: 11.5px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
     }
 
     /* 開關 Switch 元件 */
@@ -1037,6 +1113,64 @@
       color: var(--primary);
       margin-top: 2px;
     }
+
+    /* 條列式完整更新日誌（摺疊選單） */
+    .changelog-details {
+      background: var(--card-sub);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .changelog-summary {
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+      list-style: none;
+    }
+    .changelog-summary::-webkit-details-marker { display: none; }
+    .changelog-summary .chevron {
+      transition: transform 0.2s ease;
+    }
+    .changelog-details[open] .changelog-summary .chevron {
+      transform: rotate(180deg);
+    }
+    .changelog-body {
+      padding: 10px 12px 12px;
+      border-top: 1px dashed var(--border);
+      font-size: 12.5px;
+      color: var(--dark);
+      line-height: 1.55;
+      max-height: 210px;
+      overflow-y: auto;
+    }
+    .changelog-ver-block {
+      margin-bottom: 10px;
+    }
+    .changelog-ver-block:last-child {
+      margin-bottom: 0;
+    }
+    .changelog-ver-title {
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+    }
+    .changelog-ul {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--dark);
+    }
+    .changelog-ul li {
+      margin-bottom: 3px;
+    }
+
     .welcome-field {
       display: flex;
       flex-direction: column;
@@ -1143,7 +1277,7 @@
   </nav>
   <div class="drawer-footer">
     <span id="drawerFooter">115電子甲 Beta 測試版</span>
-    <span class="ver-pill" id="drawerVersionLabel" onclick="openUpdateHighlightsModal()" title="點擊查看本次更新亮點">v2026.12.15-19</span>
+    <span class="ver-pill" id="drawerVersionLabel" onclick="openUpdateHighlightsModal()" title="點擊查看本次更新亮點">v2026.12.19-12</span>
   </div>
 </aside>
 
@@ -1233,7 +1367,7 @@
     <div class="link-grid" id="officialLinksGrid"></div>
 
     <div class="section-label">
-      <span>我的個人專屬捷徑（僅儲存在本機）</span>
+      <span>我的個人專屬捷徑（登入 Google 帳號可跨裝置同步）</span>
       <button class="btn-mini" onclick="addPersonalLink()">
         <i data-lucide="plus" class="icon-sm"></i> 新增連結
       </button>
@@ -1243,6 +1377,40 @@
 
   <!-- 分頁五：個人端自定義設定 -->
   <div id="view-settings" style="display:none">
+    <!-- 新增：Google 帳號雲端跨裝置同步 -->
+    <div class="setting-card account-card">
+      <div class="setting-title"><i data-lucide="cloud" class="icon"></i> Google 帳號跨裝置同步</div>
+      <div class="setting-desc">登入個人 Google 帳號，自動將主題、字體、隱藏課表、個人捷徑與已讀紀錄同步至手機與電腦</div>
+
+      <!-- 未登入狀態 -->
+      <div id="googleLoggedOutArea">
+        <div id="googleSignInBtnContainer" style="display:flex;align-items:center;min-height:40px;"></div>
+      </div>
+
+      <!-- 已登入狀態 -->
+      <div id="googleLoggedInArea" style="display:none;">
+        <div class="google-profile-box">
+          <div class="google-user-info">
+            <img id="googleUserAvatar" class="google-avatar" src="" alt="" style="display:none;" />
+            <div id="googleUserAvatarFallback" class="google-avatar-fallback">G</div>
+            <div class="google-user-text">
+              <div class="google-user-name" id="googleUserName">使用者</div>
+              <div class="google-user-email" id="googleUserEmail">user@gmail.com</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;flex-shrink:0;">
+            <button type="button" class="btn-mini" onclick="manualSyncCloudNow()">
+              <i data-lucide="refresh-cw" class="icon-sm"></i> 立即同步
+            </button>
+            <button type="button" class="btn-mini danger" onclick="signOutGoogleAccount()">登出</button>
+          </div>
+        </div>
+        <div class="sync-status-line">
+          <span id="cloudSyncStatusText">雲端同步狀態：已連線</span>
+        </div>
+      </div>
+    </div>
+
     <!-- 0. 背景雲端推播 -->
     <div class="setting-card">
       <div class="setting-row">
@@ -1336,7 +1504,7 @@
     <!-- 4. 外觀主題 -->
     <div class="setting-card">
       <div class="setting-title"><i data-lucide="contrast" class="icon"></i> 外觀主題</div>
-      <div class="setting-desc">依個人使用習慣切換日夜護眼色彩（僅影響本機畫面）</div>
+      <div class="setting-desc">依個人使用習慣切換日夜護眼色彩</div>
       <div class="segmented-group" id="themeGroup">
         <button class="seg-btn" data-val="light" onclick="setPref('theme', 'light')"><i data-lucide="sun" class="icon-sm"></i> 淺色</button>
         <button class="seg-btn" data-val="dark" onclick="setPref('theme', 'dark')"><i data-lucide="moon" class="icon-sm"></i> 深色</button>
@@ -1377,9 +1545,9 @@
       <div class="setting-row">
         <div>
           <div class="setting-title"><i data-lucide="info" class="icon"></i> 程式版本資訊</div>
-          <div class="setting-desc" id="settingsVersionText">版本編號：2026121519 (v2026.12.15-19)</div>
+          <div class="setting-desc" id="settingsVersionText">版本編號：2026121912 (v2026.12.19-12)</div>
         </div>
-        <button class="btn-mini" onclick="openUpdateHighlightsModal()">查看更新亮點</button>
+        <button class="btn-mini" onclick="openUpdateHighlightsModal()">查看更新日誌</button>
       </div>
     </div>
   </div>
@@ -1389,7 +1557,7 @@
 <div class="modal-overlay" id="welcomeModal">
   <div class="modal-card">
     <div class="modal-banner">
-      <span class="modal-tag" id="welcomeVersionTag">v2026.12.15-19</span>
+      <span class="modal-tag" id="welcomeVersionTag">v2026.12.19-12</span>
       <h3><i data-lucide="sparkles" class="icon-lg"></i> 歡迎使用 115電子甲 事項中心</h3>
       <p>即時同步班級公告、緊急通知與日曆行程。花 10 秒完成你的個人閱讀偏好設定吧！</p>
     </div>
@@ -1428,29 +1596,34 @@
   </div>
 </div>
 
-<!-- 彈窗 B：本次更新亮點視窗（可勾選之後不再顯示） -->
+<!-- 彈窗 B：本次更新亮點視窗（含摺疊式完整更新日誌） -->
 <div class="modal-overlay" id="updateModal">
   <div class="modal-card">
     <div class="modal-banner">
-      <span class="modal-tag" id="updateVersionTag">版本更新・v2026.12.15-19</span>
+      <span class="modal-tag" id="updateVersionTag">版本更新・v2026.12.19-12</span>
       <h3><i data-lucide="rocket" class="icon-lg"></i> 本次更新亮點</h3>
-      <p>系統已完成底層架構與安全性升級，載入更快、防護更完整：</p>
+      <p>新增個人帳號跨裝置雲端同步與完整版本更新日誌：</p>
     </div>
     <div class="modal-body">
       <ul class="highlight-list">
         <li class="highlight-item">
-          <i data-lucide="zap" class="icon"></i>
-          <div><strong>載入速度大幅提升</strong>：後端導入流量快取保護機制，開啟看板秒速顯示最新內容。</div>
+          <i data-lucide="cloud" class="icon"></i>
+          <div><strong>Google 帳號跨裝置同步</strong>：於「個人設定」登入 Google 帳號，自動同步主題、字體、隱藏行程、個人捷徑與已讀狀態。</div>
         </li>
         <li class="highlight-item">
-          <i data-lucide="shield-check" class="icon"></i>
-          <div><strong>全站資安與隱私強化</strong>：實作金鑰隔離、API 敏感欄位最小化與全站 XSS 安全文字渲染防護。</div>
-        </li>
-        <li class="highlight-item">
-          <i data-lucide="tag" class="icon"></i>
-          <div><strong>時間戳版本號追蹤</strong>：新增版本識別與更新提示功能，隨時掌握最新功能狀態。</div>
+          <i data-lucide="list-checks" class="icon"></i>
+          <div><strong>條列式完整更新日誌</strong>：可隨時展開檢視歷次版本功能演進與細節修正紀錄。</div>
         </li>
       </ul>
+
+      <!-- 摺疊式條列更新日誌 -->
+      <details class="changelog-details">
+        <summary class="changelog-summary">
+          <span class="inline-icon-wrap"><i data-lucide="history" class="icon-sm"></i> 查看完整更新日誌（條列式）</span>
+          <i data-lucide="chevron-down" class="icon-sm chevron"></i>
+        </summary>
+        <div class="changelog-body" id="fullChangelogContainer"></div>
+      </details>
     </div>
     <div class="modal-footer">
       <label class="dont-show-label">
@@ -1467,11 +1640,42 @@
 <div class="toast" id="toast"></div>
 
 <script>
-  // ==================== 【版本號管理：YYYYMMDDHH（10碼，精確至小時）】 ====================
-  const APP_VERSION = "2026121519";
-  // =========================================================================================
-
+  // ==================== 【版本號與 Google OAuth 設定】 ====================
+  const APP_VERSION = "2026121912";
+  const GOOGLE_CLIENT_ID = "340587276773-em9o06tmopaedhmom5hhn36l93b8bu59.apps.googleusercontent.com";
   const API_URL = "https://script.google.com/macros/s/AKfycbzae1R4dj9yqwF6-pf6lED614-5xOzKyCrPvoB_udtDeziGhHBYoplGVsEU6EX1bbEg/exec";
+  // =====================================================================
+
+  // 條列式完整更新日誌資料
+  const CHANGELOG_ENTRIES = [
+    {
+      version: "v2026.12.19-12",
+      date: "2026/12/19",
+      items: [
+        "新增「Google 帳號跨裝置同步」，登入後自動同步個人設定、隱藏課表、自訂捷徑與已讀紀錄。",
+        "更新亮點視窗新增可摺疊「條列式完整更新日誌」，方便隨時查閱歷代更新項目。",
+        "優化雲端設定合併邏輯，多裝置切換時自動保留已讀紀錄聯集並套用最新偏好。"
+      ]
+    },
+    {
+      version: "v2026.12.15-19",
+      date: "2026/12/15",
+      items: [
+        "導入後端 CacheService 流量快取保護機制，大幅加快看板與日曆載入速度。",
+        "強化全站資安防護：實作金鑰隔離、API 敏感欄位最小化與全站 XSS 安全轉義過濾。",
+        "新增時間戳版本號追蹤、初次使用歡迎設定精靈與版本更新亮點提示視窗。"
+      ]
+    },
+    {
+      version: "v2026.12.10-00",
+      date: "2026/12/10",
+      items: [
+        "新增「新日曆通知（未讀區塊）」與一鍵全部已讀功能。",
+        "新增置頂多則緊急通知跑馬燈與獨立「緊急事項」完整列表分頁。",
+        "支援個人端隱藏特定日曆事項、自訂日曆顯示天數（1～30 天）與個人快捷連結。"
+      ]
+    }
+  ];
 
   let appData = {
     appTitle: "115電子甲",
@@ -1492,6 +1696,7 @@
   const BG_PUSH_PREF_KEY = "115ee_bg_push_enabled_beta";
   const VERSION_STORAGE_KEY = "115ee_app_version_beta";
   const HIDE_UPDATE_PREFIX = "115ee_hide_update_beta_";
+  const GOOGLE_AUTH_KEY = "115ee_google_auth_beta_v1";
 
   const PAGE_HEADERS = {
     board: { icon: "megaphone", label: "即時公告" },
@@ -1505,27 +1710,41 @@
   function escapeHtml(str) {
     if (str === null || str === undefined) return "";
     return String(str)
-      .replace(/\u0026/g, "\u0026amp;")
-      .replace(/\u003c/g, "\u0026lt;")
-      .replace(/\u003e/g, "\u0026gt;")
-      .replace(/\u0022/g, "\u0026quot;")
-      .replace(/\u0027/g, "\u0026#39;")
+      .replace(/&/g, "&")
+      .replace(/</g, "<")
+      .replace(/>/g, ">")
+      .replace(/"/g, """)
+      .replace(/'/g, "'");
   }
 
-  /* XSS 安全防護工具：網址協議白名單過濾（阻擋 javascript: 惡意連結） */
+  /* XSS 安全防護工具：網址協議白名單過濾 */
   function sanitizeUrl(url) {
     const raw = String(url || "").trim();
     if (/^https?:\/\//i.test(raw)) return raw;
     return "#";
   }
 
-  /* 版本號格式化顯示 (2026121519 -> v2026.12.15-19) */
+  /* 版本號格式化顯示 (2026121912 -> v2026.12.19-12) */
   function formatVersionDisplay(ver) {
     const v = String(ver || "");
     if (v.length >= 10) {
       return `v${v.slice(0, 4)}.${v.slice(4, 6)}.${v.slice(6, 8)}-${v.slice(8, 10)}`;
     }
     return `v${v}`;
+  }
+
+  /* 渲染條列式完整更新日誌 */
+  function renderFullChangelog() {
+    const container = document.getElementById("fullChangelogContainer");
+    if (!container) return;
+    container.innerHTML = CHANGELOG_ENTRIES.map(entry => `
+      <div class="changelog-ver-block">
+        <div class="changelog-ver-title">${escapeHtml(entry.version)}（${escapeHtml(entry.date)}）</div>
+        <ul class="changelog-ul">
+          ${entry.items.map(item => `<li>${escapeHtml(item)}</li>`).join("")}
+        </ul>
+      </div>
+    `).join("");
   }
 
   /* 初始化版本號顯示與歡迎／更新亮點雙彈窗判斷 */
@@ -1541,16 +1760,16 @@
     if (welcomeTagEl) welcomeTagEl.textContent = formattedVer;
     if (updateTagEl) updateTagEl.textContent = `版本更新・${formattedVer}`;
 
+    renderFullChangelog();
+
     const savedVersion = localStorage.getItem(VERSION_STORAGE_KEY);
     const hideThisUpdate = localStorage.getItem(HIDE_UPDATE_PREFIX + APP_VERSION) === "true";
 
     if (!savedVersion) {
-      // 初次使用此程式：顯示歡迎與初次使用設定視窗
       syncWelcomeModalUI();
       document.getElementById("welcomeModal").classList.add("show");
       refreshIcons();
     } else if (APP_VERSION > savedVersion) {
-      // 初次使用更新後的程式：跳出本次更新亮點視窗
       localStorage.setItem(VERSION_STORAGE_KEY, APP_VERSION);
       if (!hideThisUpdate) {
         openUpdateHighlightsModal();
@@ -1602,6 +1821,284 @@
     localStorage.setItem(VERSION_STORAGE_KEY, APP_VERSION);
     document.getElementById("updateModal").classList.remove("show");
   }
+
+  /* ==================== 【Google 帳號跨裝置同步模組】 ==================== */
+  let cloudSyncTimer = null;
+
+  function getGoogleAuth() {
+    try {
+      return JSON.parse(localStorage.getItem(GOOGLE_AUTH_KEY) || "null");
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function saveGoogleAuth(authObj) {
+    if (!authObj) {
+      localStorage.removeItem(GOOGLE_AUTH_KEY);
+    } else {
+      localStorage.setItem(GOOGLE_AUTH_KEY, JSON.stringify(authObj));
+    }
+  }
+
+  function parseJwtPayload(token) {
+    try {
+      const base64Url = token.split(".")[1];
+      const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+      const jsonPayload = decodeURIComponent(
+        atob(base64)
+          .split("")
+          .map(c => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
+          .join("")
+      );
+      return JSON.parse(jsonPayload);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function isTokenValid(auth) {
+    if (!auth || !auth.idToken) return false;
+    const payload = parseJwtPayload(auth.idToken);
+    if (!payload || !payload.exp) return false;
+    return payload.exp * 1000 > Date.now() + 30 * 1000;
+  }
+
+  function initGoogleSignIn() {
+    updateGoogleAccountUI();
+    let retries = 0;
+    const timer = setInterval(() => {
+      retries++;
+      if (window.google && google.accounts && google.accounts.id) {
+        clearInterval(timer);
+        google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: handleGoogleCredentialResponse,
+          auto_select: false
+        });
+        renderGoogleSignInButton();
+      } else if (retries > 25) {
+        clearInterval(timer);
+      }
+    }, 300);
+  }
+
+  function renderGoogleSignInButton() {
+    const container = document.getElementById("googleSignInBtnContainer");
+    if (!container || !window.google || !google.accounts || !google.accounts.id) return;
+    container.innerHTML = "";
+    google.accounts.id.renderButton(container, {
+      theme: document.body.classList.contains("dark-mode") ? "filled_black" : "outline",
+      size: "large",
+      text: "signin_with",
+      shape: "pill",
+      locale: "zh-TW"
+    });
+  }
+
+  function updateGoogleAccountUI(statusText) {
+    const auth = getGoogleAuth();
+    const loggedOutEl = document.getElementById("googleLoggedOutArea");
+    const loggedInEl = document.getElementById("googleLoggedInArea");
+    if (!loggedOutEl || !loggedInEl) return;
+
+    if (auth && auth.email) {
+      loggedOutEl.style.display = "none";
+      loggedInEl.style.display = "block";
+      document.getElementById("googleUserName").textContent = auth.name || auth.email.split("@")[0];
+      document.getElementById("googleUserEmail").textContent = auth.email;
+
+      const avatarImg = document.getElementById("googleUserAvatar");
+      const fallbackEl = document.getElementById("googleUserAvatarFallback");
+      if (auth.picture) {
+        avatarImg.src = auth.picture;
+        avatarImg.style.display = "block";
+        fallbackEl.style.display = "none";
+      } else {
+        avatarImg.style.display = "none";
+        fallbackEl.style.display = "flex";
+        fallbackEl.textContent = (auth.name || auth.email || "G").charAt(0).toUpperCase();
+      }
+
+      const statusEl = document.getElementById("cloudSyncStatusText");
+      if (statusEl) {
+        if (statusText) {
+          statusEl.textContent = statusText;
+        } else if (!isTokenValid(auth)) {
+          statusEl.textContent = "雲端同步狀態：登入憑證已過期，請登出後重新登入以繼續同步";
+        } else {
+          statusEl.textContent = auth.lastSyncedAt
+            ? `雲端同步狀態：已同步（${auth.lastSyncedAt}）`
+            : "雲端同步狀態：已連線";
+        }
+      }
+    } else {
+      loggedOutEl.style.display = "block";
+      loggedInEl.style.display = "none";
+      renderGoogleSignInButton();
+    }
+    refreshIcons();
+  }
+
+  async function handleGoogleCredentialResponse(response) {
+    if (!response || !response.credential) return;
+    const idToken = response.credential;
+    const payload = parseJwtPayload(idToken);
+    if (!payload) {
+      showToast("Google 登入解析失敗，請再試一次");
+      return;
+    }
+
+    const authObj = {
+      idToken: idToken,
+      sub: payload.sub,
+      email: payload.email,
+      name: payload.name || payload.email.split("@")[0],
+      picture: payload.picture || "",
+      lastSyncedAt: ""
+    };
+    saveGoogleAuth(authObj);
+    updateGoogleAccountUI("雲端同步狀態：正在從雲端載入個人設定...");
+    showToast(`歡迎回來，${authObj.name}！正在同步設定...`);
+
+    await pullCloudSettings(true);
+  }
+
+  function signOutGoogleAccount() {
+    saveGoogleAuth(null);
+    if (window.google && google.accounts && google.accounts.id) {
+      google.accounts.id.disableAutoSelect();
+    }
+    updateGoogleAccountUI();
+    showToast("已登出 Google 帳號（本機設定仍會保留）");
+  }
+
+  function buildCloudSyncPayload() {
+    return {
+      prefs: getPrefs(),
+      readHashes: Array.from(getReadSet()).slice(-300),
+      readCalEvents: Array.from(getReadCalSet()).slice(-300),
+      updatedTs: Date.now()
+    };
+  }
+
+  function applyCloudSyncPayload(cloudData) {
+    if (!cloudData || typeof cloudData !== "object") return;
+
+    // 1. 合併個人偏好設定（保留本機 lastDailyNotifiedDate，其餘以雲端為主）
+    if (cloudData.prefs && typeof cloudData.prefs === "object") {
+      const localPrefs = getPrefs();
+      const mergedPrefs = Object.assign({}, localPrefs, cloudData.prefs);
+      mergedPrefs.lastDailyNotifiedDate = localPrefs.lastDailyNotifiedDate || "";
+      localStorage.setItem(PREFS_KEY, JSON.stringify(mergedPrefs));
+    }
+
+    // 2. 聯集合併已讀公告紀錄
+    if (Array.isArray(cloudData.readHashes)) {
+      const readSet = getReadSet();
+      cloudData.readHashes.forEach(h => readSet.add(h));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(readSet).slice(-300)));
+    }
+
+    // 3. 聯集合併已讀日曆紀錄
+    if (Array.isArray(cloudData.readCalEvents)) {
+      const calSet = getReadCalSet();
+      cloudData.readCalEvents.forEach(k => calSet.add(k));
+      localStorage.setItem(READ_CAL_KEY, JSON.stringify(Array.from(calSet).slice(-300)));
+      localStorage.setItem(INIT_CAL_KEY, "1");
+    }
+
+    applyPrefs();
+    renderBoard();
+    renderCalendar();
+    renderPersonalLinks();
+    renderHiddenEventsManager();
+  }
+
+  async function pullCloudSettings(pushIfEmpty = false) {
+    const auth = getGoogleAuth();
+    if (!auth || !isTokenValid(auth)) {
+      updateGoogleAccountUI();
+      return;
+    }
+
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "getSettings",
+          idToken: auth.idToken
+        })
+      });
+      const result = await res.json();
+      if (result.status === "success") {
+        if (result.settings) {
+          applyCloudSyncPayload(result.settings);
+          auth.lastSyncedAt = result.updatedAt || "剛剛";
+          saveGoogleAuth(auth);
+          updateGoogleAccountUI(`雲端同步狀態：已從雲端還原（${auth.lastSyncedAt}）`);
+          showToast("已成功同步你的雲端個人設定 ✓");
+        } else if (pushIfEmpty) {
+          // 首次登入且雲端尚無紀錄，直接將目前本機設定備份上去
+          await pushCloudSettingsNow();
+        }
+      } else {
+        updateGoogleAccountUI(`雲端同步狀態：${result.message || "同步失敗"}`);
+      }
+    } catch (err) {
+      updateGoogleAccountUI("雲端同步狀態：網路連線異常，暫以本機儲存");
+    }
+  }
+
+  function scheduleCloudSync() {
+    const auth = getGoogleAuth();
+    if (!auth || !isTokenValid(auth)) return;
+    clearTimeout(cloudSyncTimer);
+    cloudSyncTimer = setTimeout(() => {
+      pushCloudSettingsNow();
+    }, 1500);
+  }
+
+  async function pushCloudSettingsNow(showSuccessToast = false) {
+    const auth = getGoogleAuth();
+    if (!auth) return;
+    if (!isTokenValid(auth)) {
+      updateGoogleAccountUI("雲端同步狀態：登入憑證已過期，請登出後重新登入");
+      if (showSuccessToast) showToast("登入憑證已過期，請重新登入 Google 帳號");
+      return;
+    }
+
+    updateGoogleAccountUI("雲端同步狀態：正在上傳至雲端...");
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "saveSettings",
+          idToken: auth.idToken,
+          settings: buildCloudSyncPayload()
+        })
+      });
+      const result = await res.json();
+      if (result.status === "success") {
+        auth.lastSyncedAt = result.updatedAt || "剛剛";
+        saveGoogleAuth(auth);
+        updateGoogleAccountUI(`雲端同步狀態：已同步（${auth.lastSyncedAt}）`);
+        if (showSuccessToast) showToast("已立即同步至 Google 雲端 ✓");
+      } else {
+        updateGoogleAccountUI(`雲端同步狀態：${result.message || "上傳失敗"}`);
+      }
+    } catch (err) {
+      updateGoogleAccountUI("雲端同步狀態：上傳失敗，將於下次變更重試");
+    }
+  }
+
+  async function manualSyncCloudNow() {
+    await pullCloudSettings(false);
+    await pushCloudSettingsNow(true);
+  }
+  /* ===================================================================== */
 
   /* 渲染 Lucide 極簡線性 SVG 圖示 */
   function refreshIcons() {
@@ -1670,6 +2167,7 @@
 
   function savePrefs(prefs) {
     localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+    scheduleCloudSync();
   }
 
   function applyPrefs() {
@@ -1694,6 +2192,7 @@
     document.getElementById("dailySchedulePanel").style.opacity = prefs.dailyScheduleEnabled ? "1" : "0.55";
     updateNotifyPermissionUI();
     updateBgPushUI();
+    renderGoogleSignInButton();
   }
 
   function setPref(key, val) {
@@ -1976,6 +2475,7 @@
     if (page === "settings") {
       applyPrefs();
       renderHiddenEventsManager();
+      updateGoogleAccountUI();
     }
     if (page === "links") {
       renderOfficialLinks();
@@ -2003,6 +2503,7 @@
 
   function saveReadSet(set) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(set)));
+    scheduleCloudSync();
   }
 
   function updateAppBadge(count) {
@@ -2302,7 +2803,7 @@
       prefs.hiddenEvents.push(title);
       savePrefs(prefs);
       renderCalendar();
-      showToast("已在本機隱藏此項目（可在個人設定恢復）");
+      showToast("已隱藏此項目（可在個人設定恢復）");
     }
   }
 
@@ -2360,6 +2861,7 @@
     try {
       const arr = Array.from(setObj).slice(-300);
       localStorage.setItem(READ_CAL_KEY, JSON.stringify(arr));
+      scheduleCloudSync();
     } catch (e) {}
   }
 
@@ -2540,7 +3042,7 @@
                       <span class="ev-title">${escapeHtml(ev.title)}</span>
                     </div>
                     <div class="ev-actions">
-                      <button class="ev-hide-btn" title="在我的手機隱藏此項目" onclick="hidePersonalEvent(event, '${encodedTitle}')">
+                      <button class="ev-hide-btn" title="隱藏此項目" onclick="hidePersonalEvent(event, '${encodedTitle}')">
                         <i data-lucide="eye-off" class="icon-sm"></i>
                       </button>
                       <span class="ev-chevron"><i data-lucide="chevron-down" class="icon-sm"></i></span>
@@ -2699,7 +3201,7 @@
     alert("安裝到手機桌面教學：\n\n• iPhone (Safari)：點下方「分享」圖示 → 選擇「加入主畫面」\n• Android (Chrome)：點右上角「⋮」選單 → 選擇「加到主畫面」\n\n加入後免重簽永久有效，並支援系統通知與未讀小紅點！");
   }
 
-  // ================= OneSignal v16 背景推播整合（已同步 Beta 專用 App ID） =================
+  // ================= OneSignal v16 背景推播整合 =================
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   const osSdkScript = document.createElement("script");
   osSdkScript.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";
@@ -2807,11 +3309,15 @@
   renderOfficialLinks();
   renderPersonalLinks();
   initVersionAndModals();
+  initGoogleSignIn();
   const initialPage = getPrefs().startPage || "board";
   if (initialPage !== "board") {
     selectPage(initialPage);
   }
   loadData();
+  if (isTokenValid(getGoogleAuth())) {
+    pullCloudSettings(false);
+  }
 </script>
 </body>
 </html>
