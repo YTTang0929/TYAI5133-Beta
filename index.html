@@ -1260,10 +1260,6 @@
       <span class="nav-label"><i data-lucide="megaphone" class="icon"></i> 即時公告</span>
       <span class="badge-dot" id="unreadBadge" style="display:none">0</span>
     </button>
-    <button class="nav-item" id="nav-urgent" onclick="selectPage('urgent')">
-      <span class="nav-label"><i data-lucide="alert-triangle" class="icon"></i> 緊急事項</span>
-      <span class="badge-dot" id="urgentBadge" style="display:none">0</span>
-    </button>
     <button class="nav-item" id="nav-calendar" onclick="selectPage('calendar')">
       <span class="nav-label"><i data-lucide="calendar-days" class="icon"></i> 近期日曆</span>
       <span class="badge-count" id="calBadge" style="display:none">2天</span>
@@ -1317,11 +1313,11 @@
 </header>
 
 <div class="container">
-  <!-- 多則置頂緊急通知跑馬燈 -->
-  <div class="marquee-bar" id="marqueeBar" onclick="selectPage('urgent')" title="點擊查看全部緊急事項">
+  <!-- 今日截止事項跑馬燈 -->
+  <div class="marquee-bar" id="marqueeBar" onclick="openTodayDeadlineModal()" title="點擊查看今日截止事項">
     <div class="marquee-badge">
-      <i data-lucide="bell-ring" class="icon-sm"></i>
-      <span>緊急通知</span>
+      <i data-lucide="clock" class="icon-sm"></i>
+      <span>今日截止</span>
     </div>
     <div class="marquee-viewport">
       <div class="marquee-track" id="marqueeTrack"></div>
@@ -1637,6 +1633,20 @@
   </div>
 </div>
 
+<!-- 彈窗 C：今日截止事項（紅框顯示） -->
+<div class="modal-overlay" id="todayDeadlineModal">
+  <div class="modal-card" style="border: 2px solid var(--red);">
+    <div class="modal-banner" style="background: linear-gradient(135deg, #7f1d1d 0%, #dc2626 100%);">
+      <span class="modal-tag">今日截止提醒</span>
+      <h3><i data-lucide="alert-circle" class="icon-lg"></i> 今天截止的事項</h3>
+      <p>以下為今日日曆與公告中截止的作業與行程</p>
+    </div>
+    <div class="modal-body" id="todayDeadlineList" style="gap: 10px;"></div>
+    <div class="modal-footer">
+      <button type="button" class="btn-primary-full" style="background: var(--red);" onclick="document.getElementById('todayDeadlineModal').classList.remove('show')">關閉</button>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -2152,7 +2162,7 @@ function escapeHtml(str) {
       calendarDays: "2",
       hiddenEvents: [],
       personalLinks: [],
-      boardNotify: false,
+      boardNotify: true,
       dailyScheduleEnabled: false,
       dailyScheduleTime: "20:00",
       dailyScheduleNote: "明日班級事項提醒",
@@ -2401,7 +2411,6 @@ function escapeHtml(str) {
     const tomorrowEnd = baseToday.getTime() + 2 * 24 * 60 * 60 * 1000;
 
     return (appData.calendar || []).filter(ev => {
-      if (hiddenSet.has(ev.title)) return false;
       if (!ev.startTs || !ev.endTs) return false;
       return ev.startTs < tomorrowEnd && ev.endTs > tomorrowStart;
     });
@@ -2576,79 +2585,111 @@ function escapeHtml(str) {
   }
 
   /* 取得合併後的全部緊急事項清單 */
-  function getAllUrgentItems() {
+/* 取得今日截止的日曆與公告事項（含輕量剩餘時間提示） */
+  function getTodayDeadlineItems() {
     const items = [];
-    if (Array.isArray(appData.urgentNotices)) {
-      appData.urgentNotices.forEach(u => {
-        if (u && (u.title || u.content)) {
-          items.push({
-            title: (u.title || "").trim(),
-            content: (u.content || "").trim(),
-            level: (u.level || "緊急").trim()
-          });
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0).getTime();
+    const todayEnd = todayStart + 24 * 60 * 60 * 1000;
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    const dd = String(now.getDate()).padStart(2, "0");
+    const todayStr1 = `${mm}/${dd}`;
+    const todayStr2 = `${now.getMonth() + 1}/${now.getDate()}`;
+
+    // 1. 抓取日曆中「今天」的事項
+    (appData.calendar || []).forEach(ev => {
+      if (!ev.startTs || !ev.endTs) return;
+      if (ev.startTs < todayEnd && ev.endTs > todayStart) {
+        let remainLabel = "今日截止";
+        if (!ev.isAllDay && ev.endTs > now.getTime()) {
+          const hrsLeft = Math.ceil((ev.endTs - now.getTime()) / (1000 * 60 * 60));
+          remainLabel = hrsLeft <= 12 ? `剩約 ${hrsLeft} 小時` : `今日 ${ev.timeLabel || ""}`;
+        } else if (ev.isAllDay) {
+          remainLabel = "今日全天";
         }
-      });
-    }
-    if (appData.pinnedNotice && appData.pinnedNotice.trim() !== "") {
-      const legacyText = appData.pinnedNotice.trim();
-      if (!items.some(i => i.content === legacyText)) {
         items.push({
-          title: "",
-          content: legacyText,
-          level: "緊急"
+          source: "日曆",
+          title: ev.title || "未命名行程",
+          content: stripHtml(ev.description) || (ev.location ? `地點：${ev.location}` : "請留意今日日程"),
+          badge: remainLabel
         });
       }
-    }
+    });
+
+    // 2. 抓取即時公告中 deadline 包含今天日期的項目
+    (appData.board || []).forEach(b => {
+      const dl = String(b.deadline || "");
+      if (dl && (dl.includes(todayStr1) || dl.includes(todayStr2))) {
+        items.push({
+          source: b.category || "公告",
+          title: `[${b.category || "公告"}] 今日截止`,
+          content: b.content || "",
+          badge: `期限：${dl}`
+        });
+      }
+    });
+
     return items;
   }
 
-  /* 渲染無縫循環多則緊急通知跑馬燈 & 選單數量徽章 */
+  /* 渲染今日截止跑馬燈 */
   function renderUrgentMarquee() {
     const bar = document.getElementById("marqueeBar");
     const track = document.getElementById("marqueeTrack");
     const urgentBadge = document.getElementById("urgentBadge");
-    const items = getAllUrgentItems();
+    if (urgentBadge) urgentBadge.style.display = "none";
 
-    if (items.length > 0) {
-      urgentBadge.textContent = `${items.length}則`;
-      urgentBadge.style.display = "inline-block";
-    } else {
-      urgentBadge.style.display = "none";
-    }
-
+    const items = getTodayDeadlineItems();
     if (items.length === 0) {
       bar.style.display = "none";
       return;
     }
 
-    const groupHtml = items.map(item => {
-      const isInfo = item.level === "提醒" || item.level === "一般";
-      const safeLevel = escapeHtml(item.level || "緊急");
-      const levelBadge = `<span class="marquee-level-tag ${isInfo ? "info" : ""}">${safeLevel}</span>`;
-      const titleStr = item.title ? `<strong>【${escapeHtml(item.title)}】</strong>` : "";
-      const singleLineContent = item.content.replace(/\s*\n+\s*/g, " ");
-      const contentStr = linkify(singleLineContent);
-      return `
-        <span class="marquee-item">
-          ${levelBadge}
-          ${titleStr}
-          <span>${contentStr}</span>
-          <span class="marquee-sep">•</span>
-        </span>
-      `;
-    }).join("");
+    const groupHtml = items.map(item => `
+      <span class="marquee-item">
+        <span class="marquee-level-tag">${escapeHtml(item.badge)}</span>
+        <strong>${escapeHtml(item.title)}</strong>
+        <span class="marquee-sep">•</span>
+      </span>
+    `).join("");
 
     track.innerHTML = `
       <div class="marquee-group">${groupHtml}</div>
       <div class="marquee-group" aria-hidden="true">${groupHtml}</div>
     `;
 
-    const totalChars = items.reduce((sum, i) => sum + i.title.length + i.content.length + 8, 0);
-    const durationSec = Math.max(14, Math.min(60, Math.round(totalChars * 0.32)));
+    const totalChars = items.reduce((sum, i) => sum + i.title.length + i.badge.length + 6, 0);
+    const durationSec = Math.max(12, Math.min(50, Math.round(totalChars * 0.35)));
     track.style.setProperty("--marquee-duration", `${durationSec}s`);
-
     bar.style.display = "flex";
     refreshIcons();
+  }
+
+  function openTodayDeadlineModal() {
+    const listEl = document.getElementById("todayDeadlineList");
+    const items = getTodayDeadlineItems();
+    if (items.length === 0) {
+      listEl.innerHTML = '<div class="empty" style="padding:20px">今天沒有任何截止事項</div>';
+    } else {
+      listEl.innerHTML = items.map(item => `
+        <div class="urgent-card" style="margin-bottom:0;">
+          <div class="urgent-card-header">
+            <div class="urgent-card-title-wrap">
+              <i data-lucide="clock" class="icon" style="color:var(--red)"></i>
+              <span>${escapeHtml(item.title)}</span>
+            </div>
+            <span class="marquee-level-tag">${escapeHtml(item.badge)}</span>
+          </div>
+          <div class="card-body">${linkify(item.content)}</div>
+        </div>
+      `).join("");
+    }
+    document.getElementById("todayDeadlineModal").classList.add("show");
+    refreshIcons();
+  }
+
+  function renderUrgentPage() {
+    // 緊急事項分頁已移除，留空避免舊呼叫報錯
   }
 
   /* 渲染「緊急事項」完整列表分頁 */
@@ -2795,16 +2836,21 @@ function escapeHtml(str) {
     el.classList.toggle("open");
   }
 
-  function hidePersonalEvent(event, encodedTitle) {
+function toggleEventDone(event, encodedTitle) {
     event.stopPropagation();
     const title = decodeURIComponent(encodedTitle);
     const prefs = getPrefs();
-    if (!prefs.hiddenEvents.includes(title)) {
+    if (!Array.isArray(prefs.hiddenEvents)) prefs.hiddenEvents = [];
+    const idx = prefs.hiddenEvents.indexOf(title);
+    if (idx === -1) {
       prefs.hiddenEvents.push(title);
-      savePrefs(prefs);
-      renderCalendar();
-      showToast("已隱藏此項目（可在個人設定恢復）");
+      showToast("已標記為完成（保留於清單中）✓");
+    } else {
+      prefs.hiddenEvents.splice(idx, 1);
+      showToast("已取消完成標記");
     }
+    savePrefs(prefs);
+    renderCalendar();
   }
 
   function unhidePersonalEvent(encodedTitle) {
@@ -2903,7 +2949,6 @@ function escapeHtml(str) {
     btnClearCal.style.display = kw ? "inline-block" : "none";
 
     const events = (appData.calendar || []).filter(ev => {
-      if (hiddenSet.has(ev.title)) return false;
       if (!kw) return true;
       const desc = stripHtml(ev.description).toLowerCase();
       return (ev.title || "").toLowerCase().includes(kw) ||
@@ -2911,7 +2956,7 @@ function escapeHtml(str) {
              desc.includes(kw);
     });
 
-    const totalDays = Math.min(Math.max(parseInt(prefs.calendarDays, 10) || 2, 1), 30);
+    const totalDays = Math.min(Math.max(parseInt(appData.calendarDays, 10) || 2, 1), 30);
 
     const weekNames = ["日", "一", "二", "三", "四", "五", "六"];
     const now = new Date();
@@ -3038,15 +3083,15 @@ function escapeHtml(str) {
                 <div class="ev-accordion ${kw ? "open" : ""}" onclick="toggleEventAccordion(this)">
                   <div class="ev-summary">
                     <div class="ev-summary-left">
-                      <span class="ev-time">${escapeHtml(ev.timeLabel || "全天")}</span>
-                      <span class="ev-title">${escapeHtml(ev.title)}</span>
+                      <span class="ev-title" style="${hiddenSet.has(ev.title) ? "text-decoration:line-through;opacity:0.6;" : ""}">${escapeHtml(ev.title)}</span>
                     </div>
                     <div class="ev-actions">
-                      <button class="ev-hide-btn" title="隱藏此項目" onclick="hidePersonalEvent(event, '${encodedTitle}')">
-                        <i data-lucide="eye-off" class="icon-sm"></i>
+                      <button class="ev-hide-btn" title="${hiddenSet.has(ev.title) ? "取消已完成" : "標記為已完成"}" onclick="toggleEventDone(event, '${encodedTitle}')" style="${hiddenSet.has(ev.title) ? "background:#16a34a;color:#fff;border-color:#16a34a;" : ""}">
+                        <i data-lucide="check" class="icon-sm"></i>
                       </button>
                       <span class="ev-chevron"><i data-lucide="chevron-down" class="icon-sm"></i></span>
                     </div>
+                  </div>
                   </div>
                   <div class="ev-details">
                     <div class="ev-meta">
@@ -3253,6 +3298,10 @@ function escapeHtml(str) {
       };
 
       syncCloudState();
+      // 自動嘗試訂閱背景推播（僅在尚未授權或已允許時自動執行）
+      if (Notification.permission === "granted" && !OneSignal.User.PushSubscription.optedIn) {
+      OneSignal.User.PushSubscription.optIn().catch(() => {});
+      }
       syncDailyScheduleTagsToCloud();
       OneSignal.User.PushSubscription.addEventListener("change", syncCloudState);
     } catch (e) {
