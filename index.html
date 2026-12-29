@@ -1888,9 +1888,15 @@ function finishWelcomeSetup() {
         google.accounts.id.initialize({
           client_id: GOOGLE_CLIENT_ID,
           callback: handleGoogleCredentialResponse,
-          auto_select: false
+          auto_select: true,
+          cancel_on_tap_outside: false
         });
         renderGoogleSignInButton();
+
+        const auth = getGoogleAuth();
+        if (auth && !isTokenValid(auth)) {
+          google.accounts.id.prompt();
+        }
       } else if (retries > 25) {
         clearInterval(timer);
       }
@@ -2077,10 +2083,14 @@ function finishWelcomeSetup() {
   async function pushCloudSettingsNow(showSuccessToast = false) {
     const auth = getGoogleAuth();
     if (!auth) return;
-    if (!isTokenValid(auth)) {
-      updateGoogleAccountUI("雲端同步狀態：登入憑證已過期，請登出後重新登入");
-      if (showSuccessToast) showToast("登入憑證已過期，請重新登入 Google 帳號");
+    ifif (!isTokenValid(auth)) {
+      if (window.google && google.accounts && google.accounts.id) {
+        google.accounts.id.prompt();
+      }
+      updateGoogleAccountUI("雲端同步狀態：正在重新驗證 Google 登入...");
+      if (showSuccessToast) showToast("憑證已過期，正在為你重新驗證 Google 帳號...");
       return;
+    }
     }
 
     updateGoogleAccountUI("雲端同步狀態：正在上傳至雲端...");
