@@ -2083,14 +2083,13 @@ function finishWelcomeSetup() {
   async function pushCloudSettingsNow(showSuccessToast = false) {
     const auth = getGoogleAuth();
     if (!auth) return;
-    ifif (!isTokenValid(auth)) {
+    if (!isTokenValid(auth)) {
       if (window.google && google.accounts && google.accounts.id) {
         google.accounts.id.prompt();
       }
       updateGoogleAccountUI("雲端同步狀態：正在重新驗證 Google 登入...");
       if (showSuccessToast) showToast("憑證已過期，正在為你重新驗證 Google 帳號...");
       return;
-    }
     }
 
     updateGoogleAccountUI("雲端同步狀態：正在上傳至雲端...");
