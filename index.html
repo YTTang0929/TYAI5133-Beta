@@ -1791,7 +1791,7 @@ function escapeHtml(str) {
     if (daysEl) daysEl.value = prefs.calendarDays || "2";
   }
 
-  function finishWelcomeSetup() {
+function finishWelcomeSetup() {
     const daysInput = document.getElementById("welcomeCalDays");
     let days = parseInt(daysInput ? daysInput.value : "2", 10);
     if (isNaN(days) || days < 1) days = 1;
@@ -1806,8 +1806,18 @@ function escapeHtml(str) {
     localStorage.setItem(VERSION_STORAGE_KEY, APP_VERSION);
     document.getElementById("welcomeModal").classList.remove("show");
     showToast("個人設定已完成，歡迎使用 ✓");
-  }
 
+    // 趁使用者點擊按鈕的當下，順便詢問通知權限並自動訂閱推播
+    requestNotifyPermissionIfNeeded().then(granted => {
+      if (granted && window.OneSignal) {
+        window.OneSignal.User.PushSubscription.optIn().catch(() => {});
+        syncDailyScheduleTagsToCloud();
+      }
+    });
+  }
+```[cite: 1, 16]
+
+貼上去按右上角 **Commit changes...** 存檔就大功告成了！這樣新同學第一次進來按「完成設定並開始使用」時，瀏覽器就會順便跳出通知授權，點允許就自動完成 OneSignal 背景推播訂閱了[cite: 1]。```
   function openUpdateHighlightsModal() {
     const chk = document.getElementById("chkDontShowUpdate");
     if (chk) {
