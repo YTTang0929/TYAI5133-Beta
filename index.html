@@ -1408,7 +1408,7 @@
     </div>
 
     <!-- 0. 背景雲端推播 -->
-    <div class="setting-card">
+    <div class="setting-card" style="display:none;">
       <div class="setting-row">
         <div>
           <div class="setting-title"><i data-lucide="radio" class="icon"></i> 背景自動推播（免開 App）</div>
@@ -1427,7 +1427,7 @@
     </div>
 
     <!-- 1. 自定義通知功能 -->
-    <div class="setting-card">
+    <div class="setting-card" style="display:none;">
       <div class="setting-row">
         <div>
           <div class="setting-title"><i data-lucide="bell" class="icon"></i> 新公告系統通知</div>
@@ -1475,7 +1475,7 @@
     </div>
 
     <!-- 3. 近期日曆顯示天數 -->
-    <div class="setting-card">
+    <div class="setting-card" style="display:none;">
       <div class="setting-row">
         <div>
           <div class="setting-title"><i data-lucide="calendar-days" class="icon"></i> 日曆顯示天數</div>
@@ -1576,14 +1576,6 @@
         </div>
       </div>
 
-      <div class="welcome-field">
-        <label>3. 近期日曆預設顯示天數（1～30 天）</label>
-        <div style="display:flex;align-items:center;gap:8px;">
-          <input type="number" id="welcomeCalDays" class="custom-input days-number-input" min="1" max="30" value="2" />
-          <span style="font-size:13px;color:var(--muted)">天（之後隨時可在「個人設定」調整）</span>
-        </div>
-      </div>
-    </div>
     <div class="modal-footer">
       <button type="button" class="btn-primary-full" onclick="finishWelcomeSetup()">
         <i data-lucide="check" class="icon"></i> 完成設定並開始使用
