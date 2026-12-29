@@ -1575,7 +1575,7 @@
           <button type="button" class="seg-btn" data-val="1.3" onclick="setPref('fontScale', '1.3'); syncWelcomeModalUI()">特大</button>
         </div>
       </div>
-
+    </div>
     <div class="modal-footer">
       <button type="button" class="btn-primary-full" onclick="finishWelcomeSetup()">
         <i data-lucide="check" class="icon"></i> 完成設定並開始使用
@@ -2590,7 +2590,8 @@ function escapeHtml(str) {
     // 1. 抓取日曆中「今天」的事項
     (appData.calendar || []).forEach(ev => {
       if (!ev.startTs || !ev.endTs) return;
-      if (ev.startTs < todayEnd && ev.endTs > todayStart) {
+      const actualEndTs = ev.endTs - 1;
+      if (actualEndTs >= todayStart && actualEndTs < todayEnd) {
         let remainLabel = "今日截止";
         if (!ev.isAllDay && ev.endTs > now.getTime()) {
           const hrsLeft = Math.ceil((ev.endTs - now.getTime()) / (1000 * 60 * 60));
@@ -3025,7 +3026,6 @@ function toggleEventDone(event, encodedTitle) {
                       </button>
                       <span class="ev-chevron"><i data-lucide="chevron-down" class="icon-sm"></i></span>
                     </div>
-                  </div>
                   </div>
                   <div class="ev-details">
                     <div class="ev-meta">
