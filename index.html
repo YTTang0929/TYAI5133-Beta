@@ -2159,7 +2159,7 @@ function escapeHtml(str) {
       hiddenEvents: [],
       personalLinks: [],
       boardNotify: true,
-      dailyScheduleEnabled: false,
+      dailyScheduleEnabled: true,
       dailyScheduleTime: "20:00",
       dailyScheduleNote: "明日班級事項提醒",
       lastDailyNotifiedDate: ""
@@ -2195,7 +2195,7 @@ function escapeHtml(str) {
     document.getElementById("toggleDailySchedule").checked = !!prefs.dailyScheduleEnabled;
     document.getElementById("dailyScheduleTime").value = prefs.dailyScheduleTime || "20:00";
     document.getElementById("dailyScheduleNote").value = prefs.dailyScheduleNote || "明日班級事項提醒";
-    document.getElementById("dailySchedulePanel").style.opacity = prefs.dailyScheduleEnabled ? "1" : "0.55";
+    document.getElementById("dailySchedulePanel").style.opacity = "1";
     updateNotifyPermissionUI();
     updateBgPushUI();
     renderGoogleSignInButton();
