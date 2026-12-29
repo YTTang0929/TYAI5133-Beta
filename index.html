@@ -1677,7 +1677,7 @@
         "修正後端推播邏輯，確保新公告推播精準抓取最新一筆內容。",
         "導入後端 CacheService 流量快取保護機制，大幅加快看板與日曆載入速度。",
         "強化全站資安防護：實作金鑰隔離、API 敏感欄位最小化與全站 XSS 安全轉義過濾。",
-        "新增時間戳版本號追蹤、初次使用歡迎設定精靈與版本更新亮點提示視窗。"
+        "新增時間戳版本號追蹤、初次使用歡迎設定精靈與版本更新亮點提示視窗。",
         "新增「新日曆通知（未讀區塊）」與一鍵全部已讀功能。",
         "新增置頂多則緊急通知跑馬燈與獨立「緊急事項」完整列表分頁。",
         "支援個人端隱藏特定日曆事項、自訂日曆顯示天數（1～30 天）與個人快捷連結。"
@@ -2689,63 +2689,6 @@ function escapeHtml(str) {
 
   function renderUrgentPage() {
     // 緊急事項分頁已移除，留空避免舊呼叫報錯
-  }
-
-  /* 渲染「緊急事項」完整列表分頁 */
-  function renderUrgentPage() {
-    const listEl = document.getElementById("urgentList");
-    const countEl = document.getElementById("urgentCount");
-    const btnClear = document.getElementById("btnClearUrgentSearch");
-    if (!listEl) return;
-
-    const allItems = getAllUrgentItems();
-    const kw = searchQuery.toLowerCase();
-    btnClear.style.display = kw ? "inline-block" : "none";
-
-    const filtered = kw
-      ? allItems.filter(item =>
-          (item.title || "").toLowerCase().includes(kw) ||
-          (item.content || "").toLowerCase().includes(kw) ||
-          (item.level || "").toLowerCase().includes(kw)
-        )
-      : allItems;
-
-    if (allItems.length === 0) {
-      listEl.innerHTML = '<div class="empty">目前沒有任何緊急事項</div>';
-      countEl.textContent = "目前共 0 則緊急事項";
-      return;
-    }
-
-    if (filtered.length === 0) {
-      listEl.innerHTML = `<div class="empty">找不到符合「${escapeHtml(searchQuery)}」的緊急事項</div>`;
-      countEl.textContent = `搜尋「${searchQuery}」：共 0 則結果`;
-      return;
-    }
-
-    listEl.innerHTML = filtered.map(item => {
-      const isInfo = item.level === "提醒" || item.level === "一般";
-      const iconName = isInfo ? "info" : "alert-triangle";
-      const titleText = item.title ? escapeHtml(item.title) : (isInfo ? "重要提醒" : "緊急通知");
-      const safeLevel = escapeHtml(item.level || "緊急");
-      return `
-        <div class="urgent-card ${isInfo ? "info-level" : ""}">
-          <div class="urgent-card-header">
-            <div class="urgent-card-title-wrap">
-              <i data-lucide="${iconName}" class="icon" style="color:${isInfo ? "var(--primary)" : "var(--red)"}"></i>
-              <span>${titleText}</span>
-            </div>
-            <span class="marquee-level-tag ${isInfo ? "info" : ""}">${safeLevel}</span>
-          </div>
-          <div class="card-body">${linkify(item.content)}</div>
-        </div>
-      `;
-    }).join("");
-
-    countEl.textContent = kw
-      ? `搜尋「${searchQuery}」：找到 ${filtered.length} / ${allItems.length} 則緊急事項`
-      : `目前共 ${allItems.length} 則緊急事項`;
-
-    refreshIcons();
   }
 
   function renderAppMeta() {
