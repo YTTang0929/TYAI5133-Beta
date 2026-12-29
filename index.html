@@ -1447,18 +1447,20 @@
     </div>
 
     <!-- 2. 定時通知提醒功能 -->
-    <div class="setting-card" style="display:none;">
+<!-- 2. 定時通知提醒功能（自動常駐開啟、隱藏開關、保留測試通知） -->
+    <div class="setting-card">
       <div class="setting-row">
         <div>
           <div class="setting-title"><i data-lucide="clock" class="icon"></i> 每日定時日程提醒</div>
           <div class="setting-desc">每天在指定時間自動彙整「明天」的班級行程與作業提醒</div>
         </div>
-        <label class="switch">
-          <input type="checkbox" id="toggleDailySchedule" onchange="handleNotifyToggle('dailyScheduleEnabled', this.checked)" />
+        <!-- 隱藏開關但保留元素，避免 JS 報錯 -->
+        <label class="switch" style="display:none;">
+          <input type="checkbox" id="toggleDailySchedule" checked onchange="handleNotifyToggle('dailyScheduleEnabled', this.checked)" />
           <span class="slider"></span>
         </label>
       </div>
-      <div class="sub-panel" id="dailySchedulePanel">
+      <div class="sub-panel" id="dailySchedulePanel" style="opacity:1;">
         <div class="input-row">
           <span>每日提醒時間</span>
           <input type="time" id="dailyScheduleTime" class="custom-input" value="20:00" onchange="updateDailyScheduleSetting()" />
@@ -1467,9 +1469,12 @@
           <span>自訂提醒標題前綴</span>
           <input type="text" id="dailyScheduleNote" class="custom-input full" placeholder="例如：明日課表與作業提醒" onchange="updateDailyScheduleSetting()" />
         </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted)">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);gap:8px;flex-wrap:wrap;">
           <span>將自動帶入明天未隱藏的日曆事項</span>
-          <button class="btn-mini" onclick="triggerDailySummaryNotification(true)">立即預覽發送</button>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn-mini" onclick="sendTestNotification()">測試通知</button>
+            <button type="button" class="btn-mini" onclick="triggerDailySummaryNotification(true)">立即預覽發送</button>
+          </div>
         </div>
       </div>
     </div>
