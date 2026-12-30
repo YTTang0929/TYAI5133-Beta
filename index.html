@@ -1872,11 +1872,14 @@ function finishWelcomeSetup() {
   }
 
   function isTokenValid(auth) {
-    if (!auth || !auth.idToken) return false;
-    const payload = parseJwtPayload(auth.idToken);
-    if (!payload || !payload.exp) return false;
-    return payload.exp * 1000 > Date.now() + 30 * 1000;
-  }
+  if (!auth) return false;
+  // 有長期 sessionToken 就永遠有效，不再受 Google idToken 1 小時限制
+  if (auth.sessionToken) return true;
+  if (!auth.idToken) return false;
+  const payload = parseJwtPayload(auth.idToken);
+  if (!payload || !payload.exp) return false;
+  return payload.exp * 1000 > Date.now() + 30 * 1000;
+}
 
   function initGoogleSignIn() {
     updateGoogleAccountUI();
@@ -1961,37 +1964,46 @@ function finishWelcomeSetup() {
   }
 
   async function handleGoogleCredentialResponse(response) {
-    if (!response || !response.credential) return;
-    const idToken = response.credential;
-    const payload = parseJwtPayload(idToken);
-    if (!payload) {
-      showToast("Google 登入解析失敗，請再試一次");
-      return;
-    }
-
-    const authObj = {
-      idToken: idToken,
-      sub: payload.sub,
-      email: payload.email,
-      name: payload.name || payload.email.split("@")[0],
-      picture: payload.picture || "",
-      lastSyncedAt: ""
-    };
-    saveGoogleAuth(authObj);
-    updateGoogleAccountUI("雲端同步狀態：正在從雲端載入個人設定...");
-    showToast(`歡迎回來，${authObj.name}！正在同步設定...`);
-
-    await pullCloudSettings(true);
+  if (!response || !response.credential) return;
+  const idToken = response.credential;
+  const payload = parseJwtPayload(idToken);
+  if (!payload) {
+    showToast("Google 登入解析失敗，請再試一次");
+    return;
   }
+
+  const authObj = {
+    idToken: idToken,
+    sessionToken: "",
+    sub: payload.sub,
+    email: payload.email,
+    name: payload.name || payload.email.split("@")[0],
+    picture: payload.picture || "",
+    lastSyncedAt: ""
+  };
+  saveGoogleAuth(authObj);
+  updateGoogleAccountUI("雲端同步狀態：正在建立永久登入並載入設定...");
+  showToast(`歡迎回來，${authObj.name}！正在同步設定...`);
+
+  await pullCloudSettings(true, true);
+}
 
   function signOutGoogleAccount() {
-    saveGoogleAuth(null);
-    if (window.google && google.accounts && google.accounts.id) {
-      google.accounts.id.disableAutoSelect();
-    }
-    updateGoogleAccountUI();
-    showToast("已登出 Google 帳號（本機設定仍會保留）");
+  const auth = getGoogleAuth();
+  if (auth && auth.sessionToken) {
+    fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "logout", sessionToken: auth.sessionToken })
+    }).catch(() => {});
   }
+  saveGoogleAuth(null);
+  if (window.google && google.accounts && google.accounts.id) {
+    google.accounts.id.disableAutoSelect();
+  }
+  updateGoogleAccountUI();
+  showToast("已登出 Google 帳號（本機設定仍會保留）");
+}
 
   function buildCloudSyncPayload() {
     return {
@@ -2035,42 +2047,46 @@ function finishWelcomeSetup() {
     renderHiddenEventsManager();
   }
 
-  async function pullCloudSettings(pushIfEmpty = false) {
-    const auth = getGoogleAuth();
-    if (!auth || !isTokenValid(auth)) {
-      updateGoogleAccountUI();
-      return;
-    }
-
-    try {
-      const res = await fetch(API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          action: "getSettings",
-          idToken: auth.idToken
-        })
-      });
-      const result = await res.json();
-      if (result.status === "success") {
-        if (result.settings) {
-          applyCloudSyncPayload(result.settings);
-          auth.lastSyncedAt = result.updatedAt || "剛剛";
-          saveGoogleAuth(auth);
-          updateGoogleAccountUI(`雲端同步狀態：已從雲端還原（${auth.lastSyncedAt}）`);
-          showToast("已成功同步你的雲端個人設定 ✓");
-        } else if (pushIfEmpty) {
-          // 首次登入且雲端尚無紀錄，直接將目前本機設定備份上去
-          await pushCloudSettingsNow();
-        }
-      } else {
-        updateGoogleAccountUI(`雲端同步狀態：${result.message || "同步失敗"}`);
-      }
-    } catch (err) {
-      updateGoogleAccountUI("雲端同步狀態：網路連線異常，暫以本機儲存");
-    }
+  async function pullCloudSettings(pushIfEmpty = false, isLogin = false) {
+  const auth = getGoogleAuth();
+  if (!auth || !isTokenValid(auth)) {
+    updateGoogleAccountUI();
+    return;
   }
 
+  try {
+    const reqBody = (isLogin || !auth.sessionToken)
+      ? { action: "login", idToken: auth.idToken }
+      : { action: "getSettings", sessionToken: auth.sessionToken };
+
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(reqBody)
+    });
+    const result = await res.json();
+    if (result.status === "success") {
+      // 存下後端發的長期 sessionToken
+      if (result.sessionToken) {
+        auth.sessionToken = result.sessionToken;
+        saveGoogleAuth(auth);
+      }
+      if (result.settings) {
+        applyCloudSyncPayload(result.settings);
+        auth.lastSyncedAt = result.updatedAt || "剛剛";
+        saveGoogleAuth(auth);
+        updateGoogleAccountUI(`雲端同步狀態：已從雲端還原（${auth.lastSyncedAt}）`);
+        showToast("已成功同步你的雲端個人設定 ✓");
+      } else if (pushIfEmpty) {
+        await pushCloudSettingsNow();
+      }
+    } else {
+      updateGoogleAccountUI(`雲端同步狀態：${result.message || "同步失敗"}`);
+    }
+  } catch (err) {
+    updateGoogleAccountUI("雲端同步狀態：網路連線異常，暫以本機儲存");
+  }
+}
   function scheduleCloudSync() {
     const auth = getGoogleAuth();
     if (!auth || !isTokenValid(auth)) return;
@@ -2099,6 +2115,7 @@ function finishWelcomeSetup() {
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({
           action: "saveSettings",
+          sessionToken: auth.sessionToken,
           idToken: auth.idToken,
           settings: buildCloudSyncPayload()
         })
