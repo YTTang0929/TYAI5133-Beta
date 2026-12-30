@@ -2440,10 +2440,13 @@ function finishWelcomeSetup() {
     const appTitle = appData.appTitle || "115電子甲";
 
     let body = "明天目前沒有排定班級事項";
-    if (tomorrowEvents.length > 0) {
-      const titles = tomorrowEvents.map(ev => `• ${ev.title}`).join("\n");
-      body = `明天共有 ${tomorrowEvents.length} 項事項：\n${titles}`;
-    }
+ if (tomorrowEvents.length > 0) {
+   const maxShow = 5; // 最多顯示 5 條，避免被手機系統截掉最後一行
+   const shownEvents = tomorrowEvents.slice(0, maxShow);
+   const titles = shownEvents.map(ev => `• ${ev.title}`).join("\n");
+   const suffix = tomorrowEvents.length > maxShow ? "等事項…" : "";
+   body = `明天共有${tomorrowEvents.length}個事項：\n${titles}${suffix}\n請留意並做好準備！！`;
+ }
 
     const ok = await pushSystemNotification(`${appTitle}｜${prefix}`, body, "115ee-beta-daily");
     if (isPreview) {
