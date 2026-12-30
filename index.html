@@ -2930,6 +2930,27 @@ function toggleEventDone(event, encodedTitle) {
 
     const unreadItems = [];
     const unreadKeySet = new Set();
+
+    // 依老師建議排序：【收作業】優先 -> 【考試提醒】 -> 其他同類別集中
+    function getCategoryPriority(title) {
+      const t = String(title || "");
+      if (t.includes("收作業") || t.includes("作業")) return 1;
+      if (t.includes("考試提醒") || t.includes("考試") || t.includes("小考")) return 2;
+      if (t.includes("段考範圍") || t.includes("段考")) return 3;
+      if (t.includes("活動提醒")) return 4;
+      if (t.includes("老師提醒")) return 5;
+      return 9;
+    }
+
+    function sortEventsByCategory(list) {
+      return list.slice().sort((a, b) => {
+        const pa = getCategoryPriority(a.title);
+        const pb = getCategoryPriority(b.title);
+        if (pa !== pb) return pa - pb;
+        return String(a.title || "").localeCompare(String(b.title || ""), "zh-Hant");
+      });
+    }
+    
     const daysList = [];
 
     for (let offset = 0; offset < totalDays; offset++) {
@@ -2967,7 +2988,7 @@ function toggleEventDone(event, encodedTitle) {
         dateLabel,
         isToday: offset === 0,
         isTomorrow: offset === 1,
-        events: readDayEvents
+        events: sortEventsByCategory(rawDayEvents)
       });
     }
 
@@ -3064,7 +3085,7 @@ function toggleEventDone(event, encodedTitle) {
       </div>
     `).join("");
 
-    calEl.innerHTML = unreadHtml + daysHtml;
+    calEl.innerHTML = daysHtml;
     refreshIcons();
   }
 
